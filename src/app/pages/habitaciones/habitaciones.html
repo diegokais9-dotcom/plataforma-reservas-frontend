@@ -17,6 +17,13 @@
     <p class="error">{{ mensajeError() }}</p>
   }
 
+  @if (errorAccion()) {
+    <p class="error">{{ errorAccion() }}</p>
+  }
+  @if (exitoAccion()) {
+    <p class="exito">{{ exitoAccion() }}</p>
+  }
+
   @if (!cargando() && !mensajeError()) {
     @if (habitaciones().length === 0) {
       <p>No hay habitaciones registradas.</p>
@@ -29,6 +36,9 @@
             <th>Capacidad</th>
             <th>Precio por noche</th>
             <th>Estado</th>
+            @if (esAdmin()) {
+              <th>Acciones</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -39,6 +49,12 @@
               <td>{{ h.capacidad }}</td>
               <td>S/ {{ h.precioNoche }}</td>
               <td>{{ h.estado }}</td>
+              @if (esAdmin()) {
+                <td>
+                  <button type="button" (click)="editar(h)">Editar</button>
+                  <button type="button" (click)="eliminar(h)">Eliminar</button>
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -47,10 +63,10 @@
   }
 
   @if (esAdmin()) {
-    <section class="registro">
-      <h2>Registrar habitación</h2>
+    <section class="registro" id="formulario-habitacion">
+      <h2>{{ editandoId() !== null ? 'Editar habitación' : 'Registrar habitación' }}</h2>
 
-      <form [formGroup]="formulario" (ngSubmit)="registrar()">
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
         <label for="numero">Número</label>
         <input id="numero" type="text" formControlName="numero" />
         @if (formulario.controls.numero.touched && formulario.controls.numero.errors) {
@@ -90,8 +106,17 @@
         </select>
 
         <button type="submit" [disabled]="guardando()">
-          {{ guardando() ? 'Guardando...' : 'Registrar' }}
+          @if (guardando()) {
+            Guardando...
+          } @else if (editandoId() !== null) {
+            Guardar cambios
+          } @else {
+            Registrar
+          }
         </button>
+        @if (editandoId() !== null) {
+          <button type="button" (click)="cancelarEdicion()">Cancelar edición</button>
+        }
       </form>
 
       @if (errorFormulario()) {

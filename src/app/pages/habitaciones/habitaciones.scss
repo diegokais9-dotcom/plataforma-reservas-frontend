@@ -68,3 +68,7 @@ th {
 .exito {
   color: #1e8449;
 }
+
+.contenedor td button + button {
+  margin-left: 8px;
+}

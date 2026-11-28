@@ -17,4 +17,12 @@ export class HabitacionService {
   crear(habitacion: Omit<Habitacion, 'id'>): Observable<Habitacion> {
     return this.http.post<Habitacion>(this.baseUrl, habitacion);
   }
+
+  actualizar(id: number, habitacion: Omit<Habitacion, 'id'>): Observable<Habitacion> {
+    return this.http.put<Habitacion>(`${this.baseUrl}/${id}`, habitacion);
+  }
+
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
 }
