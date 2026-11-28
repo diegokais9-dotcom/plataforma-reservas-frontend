@@ -17,4 +17,12 @@ export class ServicioService {
   crear(datos: ServicioRequest): Observable<Servicio> {
     return this.http.post<Servicio>(this.baseUrl, datos);
   }
+
+  actualizar(id: number, datos: ServicioRequest): Observable<Servicio> {
+    return this.http.put<Servicio>(`${this.baseUrl}/${id}`, datos);
+  }
+
+  eliminar(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
+  }
 }

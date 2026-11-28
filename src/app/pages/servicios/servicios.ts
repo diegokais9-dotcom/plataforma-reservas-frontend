@@ -27,6 +27,13 @@ export class Servicios implements OnInit {
   errorFormulario = signal('');
   exitoFormulario = signal('');
 
+  // Id del servicio que se está editando (null = modo registrar)
+  editandoId = signal<number | null>(null);
+
+  // Mensajes de las acciones sobre la tabla (eliminar)
+  errorAccion = signal('');
+  exitoAccion = signal('');
+
   formulario = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.maxLength(100)]],
     descripcion: ['', [Validators.maxLength(500)]],
@@ -66,7 +73,8 @@ export class Servicios implements OnInit {
     });
   }
 
-  registrar(): void {
+  // Sirve para registrar o para actualizar, según si hay un servicio en edición
+  guardar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;
@@ -75,26 +83,89 @@ export class Servicios implements OnInit {
     this.guardando.set(true);
     this.errorFormulario.set('');
     this.exitoFormulario.set('');
+    this.errorAccion.set('');
+    this.exitoAccion.set('');
 
-    this.servicioService.crear(this.formulario.getRawValue()).subscribe({
-      next: (creado) => {
-        this.guardando.set(false);
-        this.exitoFormulario.set(`Servicio "${creado.nombre}" registrado correctamente.`);
-        this.formulario.reset({ nombre: '', descripcion: '', precio: 0, activo: true });
+    const id = this.editandoId();
+    const datos = this.formulario.getRawValue();
+
+    if (id === null) {
+      this.servicioService.crear(datos).subscribe({
+        next: (creado) => {
+          this.guardando.set(false);
+          this.exitoFormulario.set(`Servicio "${creado.nombre}" registrado correctamente.`);
+          this.reiniciarFormulario();
+          this.cargar();
+        },
+        error: (err) => this.manejarErrorGuardado(err, 'registrar'),
+      });
+    } else {
+      this.servicioService.actualizar(id, datos).subscribe({
+        next: (actualizado) => {
+          this.guardando.set(false);
+          this.exitoFormulario.set(`Servicio "${actualizado.nombre}" actualizado correctamente.`);
+          this.editandoId.set(null);
+          this.reiniciarFormulario();
+          this.cargar();
+        },
+        error: (err) => this.manejarErrorGuardado(err, 'actualizar'),
+      });
+    }
+  }
+
+  editar(s: Servicio): void {
+    this.editandoId.set(s.id as number);
+    this.errorFormulario.set('');
+    this.exitoFormulario.set('');
+    this.errorAccion.set('');
+    this.exitoAccion.set('');
+
+    this.formulario.setValue({
+      nombre: s.nombre,
+      descripcion: s.descripcion ?? '',
+      precio: s.precio,
+      activo: s.activo,
+    });
+
+    setTimeout(() => {
+      document.getElementById('formulario-servicio')?.scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  cancelarEdicion(): void {
+    this.editandoId.set(null);
+    this.errorFormulario.set('');
+    this.exitoFormulario.set('');
+    this.reiniciarFormulario();
+  }
+
+  eliminar(s: Servicio): void {
+    if (!confirm(`¿Eliminar el servicio "${s.nombre}"? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    this.errorAccion.set('');
+    this.exitoAccion.set('');
+    this.errorFormulario.set('');
+    this.exitoFormulario.set('');
+
+    this.servicioService.eliminar(s.id as number).subscribe({
+      next: () => {
+        this.exitoAccion.set(`Servicio "${s.nombre}" eliminado correctamente.`);
+        if (this.editandoId() === s.id) {
+          this.cancelarEdicion();
+        }
         this.cargar();
       },
       error: (err) => {
-        this.guardando.set(false);
         if (err.status === 0) {
-          this.errorFormulario.set('No se pudo conectar con el servidor.');
+          this.errorAccion.set('No se pudo conectar con el servidor.');
         } else if (err.status === 403) {
-          this.errorFormulario.set('No tienes permisos para registrar servicios.');
-        } else if (err.status === 409) {
-          this.errorFormulario.set('Ya existe un servicio con ese nombre.');
-        } else if (err.status === 400) {
-          this.errorFormulario.set('Los datos enviados no son válidos.');
+          this.errorAccion.set('No tienes permisos para eliminar servicios.');
+        } else if (err.status === 404) {
+          this.errorAccion.set('El servicio ya no existe.');
         } else {
-          this.errorFormulario.set('Ocurrió un error al registrar el servicio.');
+          this.errorAccion.set('Ocurrió un error al eliminar el servicio.');
         }
       },
     });
@@ -103,5 +174,26 @@ export class Servicios implements OnInit {
   cerrarSesion(): void {
     this.authService.logout();
     this.router.navigate(['/login']);
+  }
+
+  private reiniciarFormulario(): void {
+    this.formulario.reset({ nombre: '', descripcion: '', precio: 0, activo: true });
+  }
+
+  private manejarErrorGuardado(err: { status: number }, accion: string): void {
+    this.guardando.set(false);
+    if (err.status === 0) {
+      this.errorFormulario.set('No se pudo conectar con el servidor.');
+    } else if (err.status === 403) {
+      this.errorFormulario.set(`No tienes permisos para ${accion} servicios.`);
+    } else if (err.status === 404) {
+      this.errorFormulario.set('El servicio ya no existe.');
+    } else if (err.status === 409) {
+      this.errorFormulario.set('Ya existe un servicio con ese nombre.');
+    } else if (err.status === 400) {
+      this.errorFormulario.set('Los datos enviados no son válidos.');
+    } else {
+      this.errorFormulario.set(`Ocurrió un error al ${accion} el servicio.`);
+    }
   }
 }

@@ -72,5 +72,9 @@ td {
 }
 
 .exito {
-  color: #1e8449;
+  color: hsl(145, 63%, 32%);
+}
+
+.contenedor td button + button {
+  margin-left: 8px;
 }

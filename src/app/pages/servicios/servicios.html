@@ -17,6 +17,13 @@
     <p class="error">{{ mensajeError() }}</p>
   }
 
+  @if (errorAccion()) {
+    <p class="error">{{ errorAccion() }}</p>
+  }
+  @if (exitoAccion()) {
+    <p class="exito">{{ exitoAccion() }}</p>
+  }
+
   @if (!cargando() && !mensajeError()) {
     @if (servicios().length === 0) {
       <p>No hay servicios registrados.</p>
@@ -28,6 +35,9 @@
             <th>Descripción</th>
             <th>Precio</th>
             <th>Activo</th>
+            @if (esAdmin()) {
+              <th>Acciones</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -37,6 +47,12 @@
               <td>{{ s.descripcion }}</td>
               <td>S/ {{ s.precio }}</td>
               <td>{{ s.activo ? 'Sí' : 'No' }}</td>
+              @if (esAdmin()) {
+                <td>
+                  <button type="button" (click)="editar(s)">Editar</button>
+                  <button type="button" (click)="eliminar(s)">Eliminar</button>
+                </td>
+              }
             </tr>
           }
         </tbody>
@@ -45,10 +61,10 @@
   }
 
   @if (esAdmin()) {
-    <section class="registro">
-      <h2>Registrar servicio</h2>
+    <section class="registro" id="formulario-servicio">
+      <h2>{{ editandoId() !== null ? 'Editar servicio' : 'Registrar servicio' }}</h2>
 
-      <form [formGroup]="formulario" (ngSubmit)="registrar()">
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
         <label for="nombre">Nombre</label>
         <input id="nombre" type="text" formControlName="nombre" />
         @if (formulario.controls.nombre.touched && formulario.controls.nombre.errors) {
@@ -79,8 +95,17 @@
         </label>
 
         <button type="submit" [disabled]="guardando()">
-          {{ guardando() ? 'Guardando...' : 'Registrar' }}
+          @if (guardando()) {
+            Guardando...
+          } @else if (editandoId() !== null) {
+            Guardar cambios
+          } @else {
+            Registrar
+          }
         </button>
+        @if (editandoId() !== null) {
+          <button type="button" (click)="cancelarEdicion()">Cancelar edición</button>
+        }
       </form>
 
       @if (errorFormulario()) {
