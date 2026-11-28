@@ -18,6 +18,11 @@ export class ReservaService {
     return this.http.get<Reserva[]>(`${this.baseUrl}/mis-reservas`);
   }
 
+  // Solo el ADMIN puede consultar todas las reservas
+  todas(): Observable<Reserva[]> {
+    return this.http.get<Reserva[]>(this.baseUrl);
+  }
+
   cancelar(id: number): Observable<Reserva> {
     return this.http.put<Reserva>(`${this.baseUrl}/${id}/cancelar`, {});
   }

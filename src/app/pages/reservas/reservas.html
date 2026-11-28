@@ -95,4 +95,47 @@
       </table>
     }
   }
+
+  @if (esAdmin()) {
+    <h2>Todas las reservas</h2>
+
+    @if (cargandoTodas()) {
+      <p>Cargando todas las reservas...</p>
+    }
+
+    @if (errorTodas()) {
+      <p class="error">{{ errorTodas() }}</p>
+    }
+
+    @if (!cargandoTodas() && !errorTodas()) {
+      @if (todasLasReservas().length === 0) {
+        <p>No hay reservas registradas en el hotel.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Habitación</th>
+              <th>Entrada</th>
+              <th>Salida</th>
+              <th>Total</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of todasLasReservas(); track r.id) {
+              <tr>
+                <td>{{ r.usuarioNombre }}</td>
+                <td>{{ r.habitacionNumero }} ({{ r.habitacionTipo }})</td>
+                <td>{{ r.fechaEntrada }}</td>
+                <td>{{ r.fechaSalida }}</td>
+                <td>S/ {{ r.total }}</td>
+                <td>{{ r.estado }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  }
 </div>

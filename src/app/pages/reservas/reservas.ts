@@ -25,6 +25,12 @@ export class Reservas implements OnInit {
   cargando = signal(true);
   mensajeError = signal('');
   nombreUsuario = signal('');
+  esAdmin = signal(false);
+
+  // Vista del administrador: todas las reservas del hotel
+  todasLasReservas = signal<Reserva[]>([]);
+  cargandoTodas = signal(false);
+  errorTodas = signal('');
 
   guardando = signal(false);
   errorFormulario = signal('');
@@ -42,8 +48,12 @@ export class Reservas implements OnInit {
       return;
     }
     this.nombreUsuario.set(this.authService.getUsuario()?.nombre ?? '');
+    this.esAdmin.set(this.authService.esAdmin());
     this.cargarHabitaciones();
     this.cargarReservas();
+    if (this.esAdmin()) {
+      this.cargarTodas();
+    }
   }
 
   cargarHabitaciones(): void {
@@ -76,6 +86,29 @@ export class Reservas implements OnInit {
     });
   }
 
+  // Solo se llama cuando el usuario es ADMIN
+  cargarTodas(): void {
+    this.cargandoTodas.set(true);
+    this.errorTodas.set('');
+
+    this.reservaService.todas().subscribe({
+      next: (datos) => {
+        this.todasLasReservas.set(datos);
+        this.cargandoTodas.set(false);
+      },
+      error: (err) => {
+        this.cargandoTodas.set(false);
+        if (err.status === 0) {
+          this.errorTodas.set('No se pudo conectar con el servidor.');
+        } else if (err.status === 401 || err.status === 403) {
+          this.errorTodas.set('No tienes permisos para ver todas las reservas.');
+        } else {
+          this.errorTodas.set('Ocurrió un error al cargar todas las reservas.');
+        }
+      },
+    });
+  }
+
   reservar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
@@ -102,6 +135,9 @@ export class Reservas implements OnInit {
         );
         this.formulario.reset({ habitacionId: 0, fechaEntrada: '', fechaSalida: '' });
         this.cargarReservas();
+        if (this.esAdmin()) {
+          this.cargarTodas();
+        }
       },
       error: (err) => {
         this.guardando.set(false);
@@ -123,7 +159,12 @@ export class Reservas implements OnInit {
   cancelar(id: number): void {
     this.mensajeError.set('');
     this.reservaService.cancelar(id).subscribe({
-      next: () => this.cargarReservas(),
+      next: () => {
+        this.cargarReservas();
+        if (this.esAdmin()) {
+          this.cargarTodas();
+        }
+      },
       error: () => this.mensajeError.set('No se pudo cancelar la reserva.'),
     });
   }
