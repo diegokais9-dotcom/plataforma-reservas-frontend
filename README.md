@@ -1,59 +1,91 @@
-# PlataformaReservasFrontend
+# Plataforma de Reservas y Servicios Hoteleros (Front-end)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.9.
+Aplicación web en Angular para gestionar las habitaciones, los servicios y las reservas de un hotel. Consume la API REST del proyecto [plataforma-reservas](https://github.com/diegokais9-dotcom/plataforma-reservas).
 
-## Development server
+Proyecto del curso **Desarrollo Web Integrado** (Universidad Tecnológica del Perú, sección 34380, Grupo 4, ciclo 2026-II).
 
-To start a local development server, run:
+## Tecnologías
 
-```bash
+| Componente | Versión / herramienta |
+| ---------- | --------------------- |
+| Framework | Angular 21.2.9 (componentes standalone, signals, Reactive Forms) |
+| Lenguaje | TypeScript |
+| Estilos | SCSS |
+| Node.js / npm | 24.15.0 / 11.12.1 |
+
+## Requisitos
+
+- Node.js 24 y npm 11
+- Angular CLI (`npm install -g @angular/cli`)
+- El back-end en ejecución en `http://localhost:8080` (ver su README)
+
+## Cómo ejecutarlo
+
+1. Instalar las dependencias (solo la primera vez):
+
+```
+npm install
+```
+
+2. Iniciar el servidor de desarrollo:
+
+```
 ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+3. Abrir `http://localhost:4200` en el navegador.
 
-## Code scaffolding
+La URL de la API se define en `src/environments/environment.ts` (`apiUrl`). Para usar otro servidor, se cambia ahí.
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## Cuentas de prueba
 
-```bash
-ng generate component component-name
+| Rol | Correo | Contraseña |
+| --- | ------ | ---------- |
+| Administrador | `admin@hotel.com` | `Admin1234` |
+| Cliente | `cliente@hotel.com` | `Cliente123` |
+
+El administrador se crea automáticamente al iniciar el back-end. El cliente se crea desde la pantalla de registro. Son credenciales de demostración.
+
+## Pantallas y rutas
+
+| Ruta | Pantalla | Acceso |
+| ---- | -------- | ------ |
+| `/login` | Inicio de sesión | Pública |
+| `/registro` | Registro de clientes | Pública |
+| `/habitaciones` | Listado; el administrador registra, edita y elimina | Requiere sesión |
+| `/servicios` | Listado; el administrador registra, edita y elimina | Requiere sesión |
+| `/reservas` | Nueva reserva y mis reservas; el administrador ve todas | Requiere sesión |
+
+## Estructura
+
+```
+src
+├── app
+│   ├── guards         authGuard: protege las rutas
+│   ├── interceptors   authInterceptor: agrega el token JWT
+│   ├── pages          login, registro, habitaciones, reservas, servicios
+│   └── services       auth, habitacion, reserva, servicio (HttpClient)
+├── environments       URL de la API
+└── models             Interfaces de TypeScript
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+## Autenticación
 
-```bash
-ng generate --help
+- El login guarda el token JWT y los datos del usuario en `localStorage` (claves `token` y `usuario`).
+- El interceptor envía `Authorization: Bearer <token>` en todas las peticiones, salvo login y registro.
+- Los botones y formularios de administración solo se muestran al rol `ROLE_ADMIN`. La autorización real la aplica el back-end (responde 403 si no hay permisos).
+
+## Compilar para producción
+
 ```
-
-## Building
-
-To build the project run:
-
-```bash
 ng build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Integrantes
 
-## Running unit tests
+- Contreras Mamani, Diego Andrés
+- Hervis Alarcón, Rodrigo Orlando
+- Tenorio Rojas, Kevin Antony
+- Blanco Vilca, Luis Abner
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+**Docente:** Chavez Bedoya, Wenceslao Hoberth
